@@ -1,0 +1,6 @@
+{
+  "name": "JANORA",
+  "description": "Modern anti-tarnish jewellery e-commerce storefront and admin portal featuring necklaces, rings, bracelets, and earrings with All-India shipping.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
