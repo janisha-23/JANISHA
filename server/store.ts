@@ -84,7 +84,7 @@ const DEFAULT_QR_SOURCE_PATH = path.resolve(
   'WhatsApp_Image_2026-12-23_at_12.51.17_PM_7b118d64.jpeg'
 );
 
-const CURRENT_CATALOG_VERSION = 2;
+const CURRENT_CATALOG_VERSION = 3;
 
 export const DEFAULT_ADMIN_NAME = 'JANORA Owner';
 export const DEFAULT_ADMIN_EMAIL = 'janora.jeweller2026@gmail.com';
@@ -189,46 +189,92 @@ export function getStore(): StoreDatabase {
         mutated = true;
       }
 
-      const needsCatalogMigration = (parsed.catalogVersion || 0) < CURRENT_CATALOG_VERSION;
+      const needsCatalogMigration = (parsed.catalogVersion || 0) < 2;
+      const needsNewEarringsMigration = (parsed.catalogVersion || 0) < 3;
 
       const categories =
         needsCatalogMigration || !Array.isArray(parsed.categories) || parsed.categories.length === 0
           ? structuredClone(INITIAL_CATEGORIES)
           : parsed.categories;
+      const seedById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
       const products =
         needsCatalogMigration || !Array.isArray(parsed.products) || parsed.products.length === 0
           ? structuredClone(INITIAL_PRODUCTS)
-          : parsed.products;
+          : parsed.products.map((p) => {
+              let nextPrice = p.price;
+              let nextCompare = p.compareAtPrice;
+              const seeded = seedById.get(p.id);
+              if (!Number.isFinite(nextPrice) || nextPrice < 350 || nextPrice > 999) {
+                nextPrice = seeded
+                  ? seeded.price
+                  : Math.min(999, Math.max(350, Math.round(Number(nextPrice) || 350)));
+              }
+              if (nextCompare !== null && nextCompare !== undefined) {
+                if (nextCompare > 999 || nextCompare <= nextPrice) {
+                  nextCompare =
+                    seeded && seeded.compareAtPrice !== null && seeded.compareAtPrice > nextPrice
+                      ? seeded.compareAtPrice
+                      : nextPrice < 999
+                      ? 999
+                      : null;
+                }
+              }
+              if (nextPrice !== p.price || nextCompare !== p.compareAtPrice) {
+                mutated = true;
+                return { ...p, price: nextPrice, compareAtPrice: nextCompare };
+              }
+              return p;
+            });
+      if (needsNewEarringsMigration && !needsCatalogMigration) {
+        const existingIds = new Set(products.map((p) => p.id));
+        const newIds = ['prod-er-07', 'prod-er-08', 'prod-er-09', 'prod-er-10'];
+        for (const id of newIds) {
+          const item = seedById.get(id);
+          if (item && !existingIds.has(id)) {
+            products.push(structuredClone(item));
+          }
+        }
+        mutated = true;
+      }
       const reviews =
         needsCatalogMigration || !Array.isArray(parsed.reviews)
           ? structuredClone(INITIAL_REVIEWS)
-          : parsed.reviews;
+          : parsed.reviews.map((r) => {
+              if (r.comment.includes('Cash on Delivery')) {
+                mutated = true;
+                return {
+                  ...r,
+                  comment: r.comment.replace('Cash on Delivery', 'UPI QR'),
+                };
+              }
+              return r;
+            });
       if (needsCatalogMigration) {
         mutated = true;
       }
 
-      // Retain both allowed payment methods: UPI_QR and COD
+      // Keep UPI_QR orders only
       const rawOrders = Array.isArray(parsed.orders) ? parsed.orders : [];
       const orders: StoredOrder[] = rawOrders
-        .filter((o) => o && (o.paymentMethod === 'UPI_QR' || o.paymentMethod === 'COD'))
-        .map((o) => ({
-          ...o,
-          codFee: typeof o.codFee === 'number' ? o.codFee : 0,
-          upiTransactionId:
-            o.paymentMethod === 'UPI_QR' && typeof o.upiTransactionId === 'string'
-              ? o.upiTransactionId
-              : null,
-          paymentSubmittedAt:
-            o.paymentMethod === 'UPI_QR' && typeof o.paymentSubmittedAt === 'string'
-              ? o.paymentSubmittedAt
-              : null,
-          paymentProofFilename:
-            typeof o.paymentProofFilename === 'string' ? o.paymentProofFilename : null,
-          paymentProofMime: typeof o.paymentProofMime === 'string' ? o.paymentProofMime : null,
-          hasPaymentScreenshot: Boolean(
-            o.paymentMethod === 'UPI_QR' && o.hasPaymentScreenshot && o.paymentProofFilename
-          ),
-        }));
+        .filter((o) => o && o.paymentMethod === 'UPI_QR')
+        .map((o) => {
+          const cleaned = { ...o } as StoredOrder & { codFee?: number };
+          if ('codFee' in cleaned) {
+            delete cleaned.codFee;
+            mutated = true;
+          }
+          return {
+            ...cleaned,
+            upiTransactionId:
+              typeof o.upiTransactionId === 'string' ? o.upiTransactionId : null,
+            paymentSubmittedAt:
+              typeof o.paymentSubmittedAt === 'string' ? o.paymentSubmittedAt : null,
+            paymentProofFilename:
+              typeof o.paymentProofFilename === 'string' ? o.paymentProofFilename : null,
+            paymentProofMime: typeof o.paymentProofMime === 'string' ? o.paymentProofMime : null,
+            hasPaymentScreenshot: Boolean(o.hasPaymentScreenshot && o.paymentProofFilename),
+          };
+        });
       if (orders.length !== rawOrders.length) {
         mutated = true;
       }
@@ -262,16 +308,28 @@ export function getStore(): StoreDatabase {
         }
       }
 
-      const rawSettings: Partial<StoreSettings> = parsed.settings || {};
+      const rawSettings = (parsed.settings || {}) as Partial<StoreSettings> & {
+        codEnabled?: unknown;
+        codFee?: unknown;
+      };
+      if ('codEnabled' in rawSettings || 'codFee' in rawSettings) {
+        mutated = true;
+      }
+      const announcementText =
+        needsCatalogMigration || typeof rawSettings.announcementText !== 'string'
+          ? fallback.settings.announcementText
+          : rawSettings.announcementText.includes('Cash on Delivery')
+          ? fallback.settings.announcementText
+          : rawSettings.announcementText;
+      if (announcementText !== rawSettings.announcementText) {
+        mutated = true;
+      }
       const settings: StoreSettings = {
         announcementEnabled:
           typeof rawSettings.announcementEnabled === 'boolean'
             ? rawSettings.announcementEnabled
             : fallback.settings.announcementEnabled,
-        announcementText:
-          needsCatalogMigration || typeof rawSettings.announcementText !== 'string'
-            ? fallback.settings.announcementText
-            : rawSettings.announcementText,
+        announcementText,
         freeShippingThreshold:
           typeof rawSettings.freeShippingThreshold === 'number'
             ? rawSettings.freeShippingThreshold
@@ -280,14 +338,6 @@ export function getStore(): StoreDatabase {
           typeof rawSettings.flatShippingCharge === 'number'
             ? rawSettings.flatShippingCharge
             : fallback.settings.flatShippingCharge,
-        codEnabled:
-          typeof rawSettings.codEnabled === 'boolean'
-            ? rawSettings.codEnabled
-            : fallback.settings.codEnabled,
-        codFee:
-          typeof rawSettings.codFee === 'number' && rawSettings.codFee >= 0
-            ? Math.round(rawSettings.codFee)
-            : fallback.settings.codFee,
         supportEmail:
           typeof rawSettings.supportEmail === 'string' && rawSettings.supportEmail !== 'care@janora.in'
             ? rawSettings.supportEmail

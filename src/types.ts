@@ -55,7 +55,6 @@ export interface Coupon {
 
 export type OrderStatus =
   | 'Payment Verification Pending'
-  | 'COD Order Placed'
   | 'Payment Confirmed'
   | 'Payment Rejected'
   | 'Packed'
@@ -63,14 +62,12 @@ export type OrderStatus =
   | 'Delivered'
   | 'Cancelled';
 
-export type PaymentMethod = 'UPI_QR' | 'COD';
+export type PaymentMethod = 'UPI_QR';
 
 export type PaymentStatus =
   | 'Pending Verification'
   | 'Payment Confirmed'
-  | 'Payment Rejected'
-  | 'COD - Due on Delivery'
-  | 'Paid';
+  | 'Payment Rejected';
 
 export interface OrderItem {
   productId: string;
@@ -106,7 +103,6 @@ export interface Order {
   discountAmount: number;
   couponCode: string | null;
   shippingCharge: number;
-  codFee: number;
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -172,8 +168,6 @@ export interface StoreSettings {
   announcementText: string;
   freeShippingThreshold: number;
   flatShippingCharge: number;
-  codEnabled: boolean;
-  codFee: number;
   supportEmail: string;
   supportPhone: string;
   instagramHandle: string;
@@ -209,8 +203,6 @@ export interface ProductImageRecord {
 export interface AdminOverviewStats {
   totalRevenue: number;
   pendingVerificationRevenue: number;
-  codOrders: number;
-  codRevenuePending: number;
   totalOrders: number;
   pendingPayments: number;
   pendingOrders: number;

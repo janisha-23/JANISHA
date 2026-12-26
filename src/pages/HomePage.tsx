@@ -163,7 +163,7 @@ export function HomePage({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <p className="text-[12px] tracking-[0.18em] uppercase text-[#A6823F] mb-2">
-                Curated Edit · ₹350 – ₹1,200
+                Curated Edit · ₹350 – ₹999
               </p>
               <h2 className="font-display text-[32px] lg:text-[40px] font-medium text-[#34291F] leading-tight">
                 {activeTab === 'bestsellers'
@@ -246,7 +246,7 @@ export function HomePage({
             </h2>
             <p className="text-[15px] leading-relaxed text-[#5A4B3E] max-w-lg">
               Every silhouette is photographed directly from our actual anti-tarnish collection
-              and priced honestly between ₹350 and ₹1,200 for effortless everyday luxury across India.
+              and priced honestly between ₹350 and ₹999 for effortless everyday luxury across India.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-5 gap-x-6 pt-3 border-t border-[#E6DDD0]">
               <div>
@@ -258,12 +258,12 @@ export function HomePage({
                 <p className="text-[12px] text-[#7A6B5D] mt-0.5">Protective everyday finish</p>
               </div>
               <div>
-                <p className="font-display text-[20px] font-medium text-[#34291F]">₹350 – ₹1,200</p>
+                <p className="font-display text-[20px] font-medium text-[#34291F]">₹350 – ₹999</p>
                 <p className="text-[12px] text-[#7A6B5D] mt-0.5">Honest everyday pricing</p>
               </div>
               <div>
-                <p className="font-display text-[20px] font-medium text-[#34291F]">UPI QR &amp; COD</p>
-                <p className="text-[12px] text-[#7A6B5D] mt-0.5">Pay online or on delivery</p>
+                <p className="font-display text-[20px] font-medium text-[#34291F]">Official UPI QR</p>
+                <p className="text-[12px] text-[#7A6B5D] mt-0.5">Direct Paytm verification</p>
               </div>
               <div>
                 <p className="font-display text-[20px] font-medium text-[#34291F]">All-India Delivery</p>

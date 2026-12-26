@@ -29,7 +29,7 @@ export function CatalogPage({
 }: CatalogPageProps) {
   const [search, setSearch] = useState(initialSearch);
   const [subcategory, setSubcategory] = useState<string>('All');
-  const [maxPrice, setMaxPrice] = useState<number>(1200);
+  const [maxPrice, setMaxPrice] = useState<number>(999);
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'newest'>('popular');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
@@ -73,7 +73,7 @@ export function CatalogPage({
   const resetFilters = () => {
     setSearch('');
     setSubcategory('All');
-    setMaxPrice(1200);
+    setMaxPrice(999);
     setOnlyAvailable(false);
     setSortBy('popular');
     onClearSearch();
@@ -197,8 +197,8 @@ export function CatalogPage({
             <input
               type="range"
               min={350}
-              max={1200}
-              step={50}
+              max={999}
+              step={1}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
               className="w-24 accent-[#C6A15B]"
@@ -217,7 +217,7 @@ export function CatalogPage({
         </div>
 
         <div className="flex items-center gap-3">
-          {(search || subcategory !== 'All' || maxPrice < 1200 || onlyAvailable) && (
+          {(search || subcategory !== 'All' || maxPrice < 999 || onlyAvailable) && (
             <button
               type="button"
               onClick={resetFilters}

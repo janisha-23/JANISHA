@@ -97,7 +97,6 @@ const EMPTY_PRODUCT_FORM = {
 
 const ORDER_STATUSES: OrderStatus[] = [
   'Payment Verification Pending',
-  'COD Order Placed',
   'Payment Confirmed',
   'Payment Rejected',
   'Packed',
@@ -685,8 +684,8 @@ export function AdminDashboard({
   const handleQuickSavePriceStock = async (p: Product) => {
     const nextPrice = Math.round(Number(priceDrafts[p.id]));
     const nextStock = Math.max(0, Math.round(Number(stockDrafts[p.id])));
-    if (!Number.isFinite(nextPrice) || nextPrice < 350 || nextPrice > 1200) {
-      flash('Price must be strictly between ₹350 and ₹1,200.');
+    if (!Number.isFinite(nextPrice) || nextPrice < 350 || nextPrice > 999) {
+      flash('Price must be strictly between ₹350 and ₹999.');
       return;
     }
     const resp = await fetch(`/api/admin/products/${p.id}`, {
@@ -1028,10 +1027,10 @@ export function AdminDashboard({
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {[
                   { label: 'Total Products', value: String(overview.activeProducts), note: `${overview.lowStockCount} low stock (≤10 units)` },
-                  { label: 'Total Orders', value: String(overview.totalOrders), note: `${overview.customerCount} unique customers · ${overview.codOrders} COD` },
-                  { label: 'Total Sales (Confirmed)', value: formatINR(overview.totalRevenue), note: `UPI Pending ${formatINR(overview.pendingVerificationRevenue)} · COD Due ${formatINR(overview.codRevenuePending)}` },
+                  { label: 'Total Orders', value: String(overview.totalOrders), note: `${overview.customerCount} unique customers` },
+                  { label: 'Total Sales (Confirmed)', value: formatINR(overview.totalRevenue), note: `Awaiting verification ${formatINR(overview.pendingVerificationRevenue)}` },
                   { label: 'Pending UPI Payments', value: String(overview.pendingPayments), note: 'Awaiting manual bank verification' },
-                  { label: 'COD Orders Active', value: String(overview.codOrders), note: `Due on delivery ${formatINR(overview.codRevenuePending)}` },
+                  { label: 'Active Fulfilment', value: String(overview.pendingOrders), note: 'Pending verification, packed & shipped' },
                   { label: 'Completed Orders', value: String(overview.completedOrders), note: `${overview.pendingReviews} pending review(s) · ${overview.unreadMessages} msg(s)` },
                 ].map((kpi) => (
                   <div key={kpi.label} className="bg-[#FFFFFF] border border-[#E6DDD0] p-6">
@@ -1162,7 +1161,7 @@ export function AdminDashboard({
                         </p>
                       )}
                       <p className="text-[#5A4B3E] max-w-[520px] leading-relaxed">
-                        JANORA accepts only two payment methods: this untouched Paytm UPI QR Code and Cash on Delivery (COD). Verify every incoming UPI transaction in your receiving bank account before approving an order below.
+                        JANORA accepts payments exclusively through this untouched Paytm UPI QR Code. Verify every incoming UPI transaction in your receiving bank account before approving an order below.
                       </p>
                     </div>
                   </div>
@@ -1418,7 +1417,7 @@ export function AdminDashboard({
                             <input
                               type="number"
                               min={350}
-                              max={1200}
+                              max={999}
                               value={priceDrafts[p.id] ?? String(p.price)}
                               onChange={(e) => setPriceDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))}
                               aria-label={`Price for ${p.name}`}
@@ -1526,9 +1525,9 @@ export function AdminDashboard({
                           {formatINR(ord.total)}
                         </p>
                         <p className="text-[12px] text-[#7A6B5D]">
-                          {ord.paymentMethod === 'COD' ? 'Cash on Delivery (COD)' : 'UPI QR'} · {ord.paymentStatus}
+                          UPI QR · {ord.paymentStatus}
                         </p>
-                        {ord.paymentMethod === 'UPI_QR' && ord.upiTransactionId && (
+                        {ord.upiTransactionId && (
                           <p className="text-[11px] font-mono-tabular text-[#7A6B5D]">
                             UTR: {ord.upiTransactionId}
                           </p>
@@ -1850,36 +1849,15 @@ export function AdminDashboard({
                   Website Settings
                 </h2>
 
-                <div className="p-4 bg-[#F9F5EE] border border-[#E6DDD0] text-[13px] space-y-2">
+                <div className="p-4 bg-[#F9F5EE] border border-[#E6DDD0] text-[13px] space-y-1.5">
                   <p className="font-medium text-[#34291F]">
-                    Payment Methods: Official Paytm UPI QR Code &amp; Cash on Delivery (COD)
+                    Payment Method: Official Paytm UPI QR Code Only
                   </p>
                   <p className="text-[#7A6B5D]">
                     {officialQrUploaded
-                      ? 'Your official Paytm UPI QR code is live on checkout (JANISHA KAUR ANAND · 9873740730@ptsbi).'
+                      ? 'Your official Paytm UPI QR code is live on checkout (JANISHA KAUR ANAND · 9873740730@ptsbi). Cash on Delivery is disabled.'
                       : 'Upload your official Paytm UPI QR code in the Payment Verification tab.'}
                   </p>
-                  <div className="pt-2 flex flex-wrap items-center gap-6">
-                    <label className="flex items-center gap-2 text-[#34291F]">
-                      <input
-                        type="checkbox"
-                        checked={settings.codEnabled}
-                        onChange={(e) => setSettings({ ...settings, codEnabled: e.target.checked })}
-                        className="accent-[#C6A15B]"
-                      />
-                      <span>Enable Cash on Delivery (COD)</span>
-                    </label>
-                    <label className="flex items-center gap-2 text-[#5A4B3E]">
-                      <span>COD Fee (₹)</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={settings.codFee}
-                        onChange={(e) => setSettings({ ...settings, codFee: Math.max(0, Number(e.target.value)) })}
-                        className="w-20 border border-[#D8CBB8] px-2 py-1 text-[13px] tabular-nums bg-[#FFFFFF]"
-                      />
-                    </label>
-                  </div>
                 </div>
 
                 <div>
@@ -2095,8 +2073,8 @@ export function AdminDashboard({
                 <input type="text" value={form.subcategory} onChange={(e) => setForm({ ...form, subcategory: e.target.value })} className="w-full border border-[#D8CBB8] px-3 py-2 text-[13px]" />
               </div>
               <div>
-                <label className="block text-[12px] text-[#5A4B3E] mb-1">Selling Price (₹350–₹1,200)</label>
-                <input type="number" required min={350} max={1200} value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="w-full border border-[#D8CBB8] px-3 py-2 text-[13px] tabular-nums" />
+                <label className="block text-[12px] text-[#5A4B3E] mb-1">Selling Price (₹350–₹999)</label>
+                <input type="number" required min={350} max={999} value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} className="w-full border border-[#D8CBB8] px-3 py-2 text-[13px] tabular-nums" />
               </div>
               <div>
                 <label className="block text-[12px] text-[#5A4B3E] mb-1">Compare-at Price (Optional ₹)</label>

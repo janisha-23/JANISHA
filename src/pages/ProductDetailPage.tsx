@@ -95,7 +95,7 @@ export function ProductDetailPage({
         ok: true,
         region: data.region,
         estimatedDelivery: data.estimatedDelivery,
-        message: `Delivery available to ${data.region} · UPI QR & Cash on Delivery available.`,
+        message: `Delivery available to ${data.region} · Pay securely via Official Paytm UPI QR.`,
       });
     } catch {
       setPincodeResult({ ok: false, message: 'Unable to check pincode right now.' });
@@ -313,7 +313,7 @@ export function ProductDetailPage({
                 onClick={() => onBuyNow(product.id, qty)}
                 className="w-full py-3.5 border border-[#C6A15B] bg-[#FFFDF8] text-[#34291F] text-[13px] font-medium tracking-[0.06em] hover:bg-[#C6A15B] hover:text-[#FFFDF8] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                Buy Now — UPI QR or Cash on Delivery
+                Buy Now — Pay via Paytm UPI QR
               </button>
             </div>
           </div>

@@ -257,7 +257,7 @@ export function PolicyPage({
           },
           {
             heading: 'Payments & Security',
-            body: 'JANORA accepts payments strictly through our official owner-uploaded Paytm UPI QR code (JANISHA KAUR ANAND · 9873740730@ptsbi) or Cash on Delivery (COD). Payment screenshots submitted for UPI verification are stored privately inside protected server storage and accessed solely by the authorized JANORA Owner. JANORA never asks for or stores card numbers, CVVs, net banking passwords, or UPI PINs.',
+            body: 'JANORA accepts payments strictly through our official owner-uploaded Paytm UPI QR code (JANISHA KAUR ANAND · 9873740730@ptsbi). Payment screenshots submitted for UPI verification are stored privately inside protected server storage and accessed solely by the authorized JANORA Owner. JANORA never asks for or stores card numbers, CVVs, net banking passwords, or UPI PINs.',
           },
           {
             heading: 'Customer Account Protection',
@@ -268,7 +268,7 @@ export function PolicyPage({
       ? [
           {
             heading: 'Pricing & Currency',
-            body: 'All prices on JANORA are displayed in Indian Rupees (INR, ₹) between ₹350 and ₹1,200 and include applicable taxes unless stated otherwise at checkout.',
+            body: 'All prices on JANORA are displayed in Indian Rupees (INR, ₹) between ₹350 and ₹999 and include applicable taxes unless stated otherwise at checkout.',
           },
           {
             heading: 'Product Descriptions & Care',
@@ -276,7 +276,7 @@ export function PolicyPage({
           },
           {
             heading: 'Orders & Availability',
-            body: 'Order fulfilment is subject to stock availability. UPI QR orders are confirmed after manual verification by the JANORA Owner, and COD orders are payable in cash upon doorstep delivery.',
+            body: 'Order fulfilment is subject to stock availability. Orders are confirmed after manual verification of the UPI QR payment by the JANORA Owner.',
           },
         ]
       : [
@@ -290,7 +290,7 @@ export function PolicyPage({
           },
           {
             heading: 'Payment Methods & Returns',
-            body: `We accept only two payment methods: our official Paytm UPI QR code and Cash on Delivery (COD). Cards, net banking, and third-party wallets are not offered. For hygiene reasons, earrings cannot be returned unless damaged on arrival. Please share an unboxing photo within 48 hours of delivery with ${settings.supportEmail} for damaged-in-transit support.`,
+            body: `We accept payments exclusively through our official Paytm UPI QR code. Cash on Delivery, cards, net banking, and third-party wallets are not offered. For hygiene reasons, earrings cannot be returned unless damaged on arrival. Please share an unboxing photo within 48 hours of delivery with ${settings.supportEmail} for damaged-in-transit support.`,
           },
         ];
 

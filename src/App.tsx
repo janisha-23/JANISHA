@@ -27,11 +27,9 @@ const WISHLIST_STORAGE_KEY = 'janora_wishlist_v1';
 const FALLBACK_SETTINGS: StoreSettings = {
   announcementEnabled: true,
   announcementText:
-    'Complimentary All-India shipping on orders above ₹1,499 · UPI QR & Cash on Delivery available',
+    'Complimentary All-India shipping on orders above ₹1,499 · Official Paytm UPI QR payment available',
   freeShippingThreshold: 1499,
   flatShippingCharge: 79,
-  codEnabled: true,
-  codFee: 0,
   supportEmail: 'janora.jeweller2026@gmail.com',
   supportPhone: '+91 98737 40730',
   instagramHandle: '@janora.jewels',

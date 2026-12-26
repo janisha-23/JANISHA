@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  Banknote,
   CheckCircle2,
   Clock,
   ImagePlus,
@@ -13,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import type { CartItem, Order, PaymentMethod, Product, StoreSettings } from '../types';
+import type { CartItem, Order, Product, StoreSettings } from '../types';
 import { formatINR } from '../utils/format';
 import type { RoutePath } from '../components/Header';
 import { JewelleryVisual } from '../components/JewelleryArt';
@@ -285,7 +284,7 @@ export function CartPage({
                 Proceed to Checkout
               </button>
               <p className="text-[11px] text-[#7A6B5D] text-center">
-                Accepted: Official Paytm UPI QR Code or Cash on Delivery (COD)
+                Accepted: Official Paytm UPI QR Code only
               </p>
             </div>
           </aside>
@@ -333,7 +332,6 @@ export function CheckoutPage({
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
   const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI_QR');
   const [upiTransactionId, setUpiTransactionId] = useState('');
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string>('');
   const [screenshotName, setScreenshotName] = useState<string>('');
@@ -354,8 +352,7 @@ export function CheckoutPage({
   const discount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
   const afterDiscount = Math.max(0, subtotal - discount);
   const shipping = afterDiscount >= settings.freeShippingThreshold ? 0 : settings.flatShippingCharge;
-  const codFee = paymentMethod === 'COD' && settings.codEnabled ? Math.max(0, settings.codFee || 0) : 0;
-  const total = afterDiscount + shipping + codFee;
+  const total = afterDiscount + shipping;
 
   const verifyPincode = async (val: string) => {
     setPincode(val);
@@ -429,18 +426,13 @@ export function CheckoutPage({
   };
 
   if (submittedOrder) {
-    const isCod = submittedOrder.paymentMethod === 'COD';
     return (
       <div className="max-w-[720px] mx-auto px-4 sm:px-6 py-16 animate-fade-in">
         <div className="bg-[#FFFFFF] border border-[#E6DDD0] p-8 sm:p-10 space-y-6 text-center">
-          {isCod ? (
-            <CheckCircle2 className="w-10 h-10 text-[#C6A15B] mx-auto" strokeWidth={1.5} />
-          ) : (
-            <Clock className="w-10 h-10 text-[#C6A15B] mx-auto" strokeWidth={1.5} />
-          )}
+          <Clock className="w-10 h-10 text-[#C6A15B] mx-auto" strokeWidth={1.5} />
           <div>
             <p className="text-[12px] tracking-[0.18em] uppercase text-[#A6823F] mb-2">
-              {isCod ? 'Cash on Delivery Order Placed' : 'Payment Verification Pending'}
+              Payment Verification Pending
             </p>
             <h1 className="font-display text-[36px] font-medium text-[#34291F]">
               Thank you, {submittedOrder.customerName.split(' ')[0]}
@@ -450,18 +442,8 @@ export function CheckoutPage({
               <strong className="font-mono-tabular">{submittedOrder.trackingNumber}</strong>
             </p>
             <p className="text-[13px] text-[#7A6B5D] mt-3 max-w-[480px] mx-auto leading-relaxed">
-              {isCod ? (
-                <>
-                  Your Cash on Delivery order has been confirmed. Please keep{' '}
-                  <strong className="text-[#34291F] tabular-nums">{formatINR(submittedOrder.total)}</strong>{' '}
-                  ready when our courier arrives.
-                </>
-              ) : (
-                <>
-                  Your UPI Transaction ID and payment screenshot have been received privately. Your order will move to{' '}
-                  <strong className="text-[#34291F]">Payment Confirmed</strong> only after JANORA Owner verifies receipt in the receiving bank account.
-                </>
-              )}
+              Your UPI Transaction ID and payment screenshot have been received privately. Your order will move to{' '}
+              <strong className="text-[#34291F]">Payment Confirmed</strong> only after JANORA Owner verifies receipt in the receiving bank account.
             </p>
           </div>
 
@@ -472,15 +454,13 @@ export function CheckoutPage({
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-[#7A6B5D]">Payment Method</span>
-              <span className="text-[#34291F] font-medium text-right">
-                {isCod ? 'Cash on Delivery (COD)' : 'Paytm UPI QR Code'}
-              </span>
+              <span className="text-[#34291F] font-medium text-right">Paytm UPI QR Code</span>
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-[#7A6B5D]">Payment Status</span>
               <span className="text-[#34291F] text-right">{submittedOrder.paymentStatus}</span>
             </div>
-            {!isCod && submittedOrder.upiTransactionId && (
+            {submittedOrder.upiTransactionId && (
               <div className="flex justify-between gap-4">
                 <span className="text-[#7A6B5D]">UPI Transaction / UTR</span>
                 <span className="font-mono-tabular text-[#34291F] text-right">
@@ -495,7 +475,7 @@ export function CheckoutPage({
               </span>
             </div>
             <div className="flex justify-between text-[15px] font-semibold pt-2 border-t border-[#EDE3D5]">
-              <span>{isCod ? 'Amount Due on Delivery' : 'Submitted Amount'}</span>
+              <span>Submitted Amount</span>
               <span className="tabular-nums">{formatINR(submittedOrder.total)}</span>
             </div>
           </div>
@@ -554,35 +534,8 @@ export function CheckoutPage({
       items: cart,
     };
 
-    if (paymentMethod === 'COD') {
-      if (!settings.codEnabled) {
-        setError('Cash on Delivery is currently unavailable. Please pay using the Paytm UPI QR code.');
-        return;
-      }
-      setSubmitting(true);
-      try {
-        const resp = await fetch('/api/orders/cod', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(commonPayload),
-        });
-        const data = (await resp.json()) as { order?: Order; error?: string };
-        if (!resp.ok || !data.order) {
-          setError(data.error || 'Could not place Cash on Delivery order.');
-          return;
-        }
-        setSubmittedOrder(data.order);
-        onOrderSuccess(data.order);
-      } catch {
-        setError('Connection error while placing your order. Please try again.');
-      } finally {
-        setSubmitting(false);
-      }
-      return;
-    }
-
     if (!settings.officialQrUploaded) {
-      setError('The official Paytm UPI QR code is not available yet. Please select Cash on Delivery.');
+      setError('The official Paytm UPI QR code is not available yet. Please try again shortly.');
       return;
     }
 
@@ -628,7 +581,7 @@ export function CheckoutPage({
     <div className="max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-16 animate-fade-in">
       <div className="mb-8">
         <p className="text-[12px] tracking-[0.2em] uppercase text-[#A6823F] mb-1">
-          Paytm UPI QR &amp; Cash on Delivery
+          Official Paytm UPI QR Payment
         </p>
         <h1 className="font-display text-[36px] lg:text-[46px] font-medium text-[#34291F]">
           Checkout
@@ -747,197 +700,140 @@ export function CheckoutPage({
             </div>
           </section>
 
-          {/* Step 2: ONLY Two Allowed Payment Methods */}
+          {/* Step 2: Official Paytm UPI QR Payment */}
           <section className="bg-[#FFFFFF] border border-[#C6A15B] p-6 sm:p-8 space-y-6">
-            <div className="border-b border-[#EDE3D5] pb-4">
-              <h2 className="font-display text-[24px] font-medium text-[#34291F]">
-                2. Select Payment Method
-              </h2>
-              <p className="text-[12px] text-[#7A6B5D] mt-0.5">
-                Choose between our official Paytm UPI QR Code or Cash on Delivery (COD)
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setPaymentMethod('UPI_QR');
-                  setError('');
-                }}
-                className={`p-4 border text-left transition-colors cursor-pointer flex items-start gap-3 ${
-                  paymentMethod === 'UPI_QR'
-                    ? 'border-[#C6A15B] bg-[#F9F5EE]'
-                    : 'border-[#E6DDD0] bg-[#FFFFFF] hover:border-[#D8CBB8]'
-                }`}
-              >
-                <QrCode className="w-5 h-5 text-[#A6823F] shrink-0 mt-0.5" strokeWidth={1.6} />
-                <div>
-                  <p className="text-[14px] font-medium text-[#34291F]">Paytm UPI QR Code</p>
-                  <p className="text-[11px] text-[#7A6B5D] mt-0.5">
-                    Scan official QR &amp; upload screenshot proof
-                  </p>
-                </div>
-              </button>
-
-              {settings.codEnabled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMethod('COD');
-                    setError('');
-                  }}
-                  className={`p-4 border text-left transition-colors cursor-pointer flex items-start gap-3 ${
-                    paymentMethod === 'COD'
-                      ? 'border-[#C6A15B] bg-[#F9F5EE]'
-                      : 'border-[#E6DDD0] bg-[#FFFFFF] hover:border-[#D8CBB8]'
-                  }`}
-                >
-                  <Banknote className="w-5 h-5 text-[#A6823F] shrink-0 mt-0.5" strokeWidth={1.6} />
-                  <div>
-                    <p className="text-[14px] font-medium text-[#34291F]">Cash on Delivery</p>
-                    <p className="text-[11px] text-[#7A6B5D] mt-0.5">
-                      {settings.codFee > 0
-                        ? `Pay cash at doorstep (+${formatINR(settings.codFee)} fee)`
-                        : 'Pay cash when your order arrives · No extra fee'}
-                    </p>
-                  </div>
-                </button>
-              )}
+            <div className="border-b border-[#EDE3D5] pb-4 flex items-start gap-3">
+              <QrCode className="w-5 h-5 text-[#A6823F] shrink-0 mt-1" strokeWidth={1.6} />
+              <div>
+                <h2 className="font-display text-[24px] font-medium text-[#34291F]">
+                  2. Pay via Official Paytm UPI QR Code
+                </h2>
+                <p className="text-[12px] text-[#7A6B5D] mt-0.5">
+                  Scan the official QR code with any UPI app and upload your payment screenshot
+                </p>
+              </div>
             </div>
 
             {/* Highlighted Payable Amount */}
             <div className="bg-[#F9F5EE] border border-[#EDE3D5] px-5 py-4 flex items-center justify-between gap-4">
               <span className="text-[13px] font-medium text-[#5A4B3E]">
-                {paymentMethod === 'COD' ? 'Amount Payable on Delivery' : 'Total Payable Amount'}
+                Total Payable Amount
               </span>
               <span className="font-mono-tabular text-[24px] font-semibold text-[#34291F]">
                 {formatINR(total)}
               </span>
             </div>
 
-            {paymentMethod === 'UPI_QR' ? (
-              <div className="space-y-5">
-                {settings.officialQrUploaded ? (
-                  <div className="space-y-4">
-                    <p className="text-[13px] text-[#5A4B3E] leading-relaxed">
-                      {settings.upiInstructions}
+            <div className="space-y-5">
+              {settings.officialQrUploaded ? (
+                <div className="space-y-4">
+                  <p className="text-[13px] text-[#5A4B3E] leading-relaxed">
+                    {settings.upiInstructions}
+                  </p>
+                  <div className="bg-[#FFFFFF] border border-[#E6DDD0] p-5 sm:p-6 text-center space-y-3">
+                    <p className="text-[12px] tracking-[0.12em] uppercase text-[#A6823F] font-medium">
+                      {settings.upiPayeeLabel}
                     </p>
-                    <div className="bg-[#FFFFFF] border border-[#E6DDD0] p-5 sm:p-6 text-center space-y-3">
-                      <p className="text-[12px] tracking-[0.12em] uppercase text-[#A6823F] font-medium">
-                        {settings.upiPayeeLabel}
-                      </p>
-                      <div className="mx-auto flex items-center justify-center">
-                        <img
-                          src={qrImageSrc}
-                          alt="JANORA Official Paytm UPI QR Code"
-                          className="max-w-[290px] w-full h-auto object-contain mx-auto"
-                        />
-                      </div>
-                      <p className="text-[12px] text-[#7A6B5D]">
-                        Pay exactly <strong className="text-[#34291F] tabular-nums">{formatINR(total)}</strong> and save a screenshot of the completed transaction.
-                      </p>
+                    <div className="mx-auto flex items-center justify-center">
+                      <img
+                        src={qrImageSrc}
+                        alt="JANORA Official Paytm UPI QR Code"
+                        className="max-w-[290px] w-full h-auto object-contain mx-auto"
+                      />
                     </div>
-                  </div>
-                ) : (
-                  <div className="bg-[#F9F5EE] border border-[#E7C2B9] p-5 flex items-start gap-3 text-[13px] text-[#5A4B3E]">
-                    <AlertCircle className="w-5 h-5 text-[#9F3A26] shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <p className="font-medium text-[#34291F]">
-                        Official Paytm UPI QR Code Unavailable
-                      </p>
-                      <p className="text-[#7A6B5D] leading-relaxed">
-                        Please choose Cash on Delivery above or check back once JANORA Owner restores the official Paytm QR code.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Required Payment Verification Inputs */}
-                <div className="space-y-4 pt-2 border-t border-[#EDE3D5]">
-                  <div>
-                    <label htmlFor="upi-utr-input" className="block text-[12px] font-medium text-[#34291F] mb-1">
-                      UPI Transaction ID / UTR Number <span className="text-[#9F3A26]">*</span>
-                    </label>
-                    <input
-                      id="upi-utr-input"
-                      type="text"
-                      required={paymentMethod === 'UPI_QR'}
-                      value={upiTransactionId}
-                      onChange={(e) => setUpiTransactionId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 35))}
-                      placeholder="Enter 12-digit UTR or UPI Transaction ID"
-                      className="w-full border border-[#D8CBB8] px-3.5 py-2.5 text-[14px] font-mono-tabular uppercase focus:outline-none focus:border-[#C6A15B]"
-                    />
-                    <p className="text-[11px] text-[#7A6B5D] mt-1">
-                      Find this on your Paytm, PhonePe, Google Pay, or bank UPI receipt after paying.
+                    <p className="text-[12px] text-[#7A6B5D]">
+                      Pay exactly <strong className="text-[#34291F] tabular-nums">{formatINR(total)}</strong> and save a screenshot of the completed transaction.
                     </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-[12px] font-medium text-[#34291F] mb-1.5">
-                      Upload Payment Screenshot Proof <span className="text-[#9F3A26]">*</span>
-                    </label>
-                    {screenshotDataUrl ? (
-                      <div className="border border-[#E6DDD0] bg-[#F9F5EE] p-3 flex items-center gap-4">
-                        <img
-                          src={screenshotDataUrl}
-                          alt="Uploaded payment proof preview"
-                          className="w-16 h-16 object-contain bg-[#FFFFFF] border border-[#EDE3D5] shrink-0"
-                        />
-                        <div className="flex-1 min-w-0 text-[12px]">
-                          <p className="text-[#34291F] font-medium truncate flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#A6823F] shrink-0" />
-                            <span className="truncate">{screenshotName}</span>
-                          </p>
-                          <p className="text-[#7A6B5D] mt-0.5">Stored privately for owner verification only.</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setScreenshotDataUrl('');
-                            setScreenshotName('');
-                          }}
-                          aria-label="Remove screenshot"
-                          className="p-1.5 text-[#7A6B5D] hover:text-[#9F3A26] cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#C6A15B] bg-[#F9F5EE]/70 px-4 py-6 text-center cursor-pointer hover:bg-[#F9F5EE] transition-colors">
-                        <ImagePlus className="w-5 h-5 text-[#A6823F]" strokeWidth={1.6} />
-                        <span className="text-[13px] font-medium text-[#34291F]">
-                          Tap to upload payment screenshot
-                        </span>
-                        <span className="text-[11px] text-[#7A6B5D]">
-                          PNG, JPEG, or WebP · Max 5 MB · Stored securely &amp; privately
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={handleScreenshotChange}
-                          className="hidden"
-                        />
-                      </label>
-                    )}
-                  </div>
-
-                  <div className="text-[12px] text-[#5A4B3E] bg-[#F9F5EE] border border-[#EDE3D5] p-3.5 leading-relaxed">
-                    Orders are created as <strong className="text-[#34291F]">Payment Verification Pending</strong> and confirmed only after JANORA Owner verifies the transaction in the receiving bank account.
                   </div>
                 </div>
+              ) : (
+                <div className="bg-[#F9F5EE] border border-[#E7C2B9] p-5 flex items-start gap-3 text-[13px] text-[#5A4B3E]">
+                  <AlertCircle className="w-5 h-5 text-[#9F3A26] shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-medium text-[#34291F]">
+                      Official Paytm UPI QR Code Unavailable
+                    </p>
+                    <p className="text-[#7A6B5D] leading-relaxed">
+                      Please check back once JANORA Owner restores the official Paytm QR code.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Required Payment Verification Inputs */}
+              <div className="space-y-4 pt-2 border-t border-[#EDE3D5]">
+                <div>
+                  <label htmlFor="upi-utr-input" className="block text-[12px] font-medium text-[#34291F] mb-1">
+                    UPI Transaction ID / UTR Number <span className="text-[#9F3A26]">*</span>
+                  </label>
+                  <input
+                    id="upi-utr-input"
+                    type="text"
+                    required
+                    value={upiTransactionId}
+                    onChange={(e) => setUpiTransactionId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 35))}
+                    placeholder="Enter 12-digit UTR or UPI Transaction ID"
+                    className="w-full border border-[#D8CBB8] px-3.5 py-2.5 text-[14px] font-mono-tabular uppercase focus:outline-none focus:border-[#C6A15B]"
+                  />
+                  <p className="text-[11px] text-[#7A6B5D] mt-1">
+                    Find this on your Paytm, PhonePe, Google Pay, or bank UPI receipt after paying.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-medium text-[#34291F] mb-1.5">
+                    Upload Payment Screenshot Proof <span className="text-[#9F3A26]">*</span>
+                  </label>
+                  {screenshotDataUrl ? (
+                    <div className="border border-[#E6DDD0] bg-[#F9F5EE] p-3 flex items-center gap-4">
+                      <img
+                        src={screenshotDataUrl}
+                        alt="Uploaded payment proof preview"
+                        className="w-16 h-16 object-contain bg-[#FFFFFF] border border-[#EDE3D5] shrink-0"
+                      />
+                      <div className="flex-1 min-w-0 text-[12px]">
+                        <p className="text-[#34291F] font-medium truncate flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#A6823F] shrink-0" />
+                          <span className="truncate">{screenshotName}</span>
+                        </p>
+                        <p className="text-[#7A6B5D] mt-0.5">Stored privately for owner verification only.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScreenshotDataUrl('');
+                          setScreenshotName('');
+                        }}
+                        aria-label="Remove screenshot"
+                        className="p-1.5 text-[#7A6B5D] hover:text-[#9F3A26] cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#C6A15B] bg-[#F9F5EE]/70 px-4 py-6 text-center cursor-pointer hover:bg-[#F9F5EE] transition-colors">
+                      <ImagePlus className="w-5 h-5 text-[#A6823F]" strokeWidth={1.6} />
+                      <span className="text-[13px] font-medium text-[#34291F]">
+                        Tap to upload payment screenshot
+                      </span>
+                      <span className="text-[11px] text-[#7A6B5D]">
+                        PNG, JPEG, or WebP · Max 5 MB · Stored securely &amp; privately
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleScreenshotChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <div className="text-[12px] text-[#5A4B3E] bg-[#F9F5EE] border border-[#EDE3D5] p-3.5 leading-relaxed">
+                  Orders are created as <strong className="text-[#34291F]">Payment Verification Pending</strong> and confirmed only after JANORA Owner verifies the transaction in the receiving bank account.
+                </div>
               </div>
-            ) : (
-              <div className="bg-[#F9F5EE] border border-[#EDE3D5] p-5 space-y-2 text-[13px] text-[#5A4B3E]">
-                <p className="font-medium text-[#34291F]">
-                  Cash on Delivery Selected
-                </p>
-                <p className="leading-relaxed">
-                  No advance payment or screenshot is required. Your order will be placed right away and you can pay{' '}
-                  <strong className="text-[#34291F] tabular-nums">{formatINR(total)}</strong> in cash when your JANORA parcel arrives.
-                </p>
-              </div>
-            )}
+            </div>
           </section>
         </div>
 
@@ -1009,14 +905,8 @@ export function CheckoutPage({
               <dt className="text-[#5A4B3E]">All-India Shipping</dt>
               <dd className="tabular-nums">{shipping === 0 ? 'Complimentary' : formatINR(shipping)}</dd>
             </div>
-            {codFee > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-[#5A4B3E]">COD Convenience Fee</dt>
-                <dd className="tabular-nums">{formatINR(codFee)}</dd>
-              </div>
-            )}
             <div className="flex justify-between border-t border-[#E6DDD0] pt-3 text-[16px] font-semibold">
-              <dt>{paymentMethod === 'COD' ? 'Pay on Delivery' : 'Total Payable'}</dt>
+              <dt>Total Payable</dt>
               <dd className="tabular-nums">{formatINR(total)}</dd>
             </div>
           </dl>
@@ -1029,25 +919,15 @@ export function CheckoutPage({
 
           <button
             type="submit"
-            disabled={submitting || (paymentMethod === 'UPI_QR' && !settings.officialQrUploaded)}
+            disabled={submitting || !settings.officialQrUploaded}
             className="w-full py-3.5 bg-[#34291F] text-[#FFFDF8] text-[13px] font-medium tracking-[0.06em] hover:bg-[#C6A15B] transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {submitting
-              ? paymentMethod === 'COD'
-                ? 'Placing COD Order...'
-                : 'Submitting Payment Details...'
-              : paymentMethod === 'COD'
-              ? `Place COD Order · ${formatINR(total)}`
-              : 'Submit Payment Details'}
+            {submitting ? 'Submitting Payment Details...' : 'Submit Payment Details'}
           </button>
 
           <p className="text-[11px] text-[#7A6B5D] flex items-center justify-center gap-1.5 text-center">
             <ShieldCheck className="w-3.5 h-3.5 text-[#A6823F] shrink-0" />
-            <span>
-              {paymentMethod === 'COD'
-                ? 'Direct Cash on Delivery · Zero card details needed'
-                : 'Manual bank verification · Proof images stored privately'}
-            </span>
+            <span>Manual bank verification · Proof images stored privately</span>
           </p>
         </aside>
       </form>

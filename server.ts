@@ -39,7 +39,6 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 const VALID_CATEGORIES: CategorySlug[] = ['necklaces', 'rings', 'bracelets', 'earrings'];
 const VALID_ORDER_STATUSES: OrderStatus[] = [
   'Payment Verification Pending',
-  'COD Order Placed',
   'Payment Confirmed',
   'Payment Rejected',
   'Packed',
@@ -722,7 +721,6 @@ app.post('/api/orders/upi', (req, res) => {
     discountAmount: calc.discountAmount,
     couponCode: calc.appliedCoupon ? calc.appliedCoupon.code : null,
     shippingCharge: calc.shippingCharge,
-    codFee: 0,
     total: calc.total,
     paymentMethod: 'UPI_QR',
     paymentStatus: 'Pending Verification',
@@ -760,96 +758,6 @@ app.post('/api/orders/upi', (req, res) => {
     actedBy: order.customerName,
     timestamp: nowIso,
   });
-  saveStore(db);
-
-  res.status(201).json({ order: sanitizeOrder(order) });
-});
-
-app.post('/api/orders/cod', (req, res) => {
-  const db = getStore();
-  if (!db.settings.codEnabled) {
-    res.status(403).json({
-      error: 'Cash on Delivery is currently unavailable. Please pay using our official Paytm UPI QR code.',
-    });
-    return;
-  }
-
-  const body = (req.body || {}) as Record<string, unknown>;
-  const addressCheck = validateShippingAddress(body);
-  if (addressCheck.error || !addressCheck.data) {
-    res.status(400).json({ error: addressCheck.error || 'Invalid shipping address.' });
-    return;
-  }
-
-  const calc = calculateOrderTotals(body.items, body.couponCode);
-  if (calc.error) {
-    res.status(400).json({ error: calc.error });
-    return;
-  }
-
-  const codFee = Math.max(0, Math.round(db.settings.codFee || 0));
-  const finalTotal = calc.total + codFee;
-
-  const seq = db.orderSeq++;
-  const nowIso = new Date().toISOString();
-  const orderNumber = `JNR-${seq}`;
-  const trackingNumber = `JNTRACK${84000 + seq}`;
-
-  for (const line of calc.items) {
-    const product = db.products.find((p) => p.id === line.productId);
-    if (product) {
-      product.stock = Math.max(0, product.stock - line.quantity);
-      product.updatedAt = nowIso;
-    }
-  }
-  if (calc.appliedCoupon) {
-    const c = db.coupons.find((item) => item.id === calc.appliedCoupon!.id);
-    if (c) c.usageCount += 1;
-  }
-
-  const order: StoredOrder = {
-    id: `ord-${crypto.randomBytes(5).toString('hex')}`,
-    orderNumber,
-    trackingNumber,
-    customerName: addressCheck.data.customerName,
-    customerEmail: addressCheck.data.customerEmail,
-    customerPhone: addressCheck.data.customerPhone,
-    addressLine1: addressCheck.data.addressLine1,
-    addressLine2: addressCheck.data.addressLine2,
-    city: addressCheck.data.city,
-    state: addressCheck.data.state,
-    pincode: addressCheck.data.pincode,
-    items: calc.items,
-    subtotal: calc.subtotal,
-    discountAmount: calc.discountAmount,
-    couponCode: calc.appliedCoupon ? calc.appliedCoupon.code : null,
-    shippingCharge: calc.shippingCharge,
-    codFee,
-    total: finalTotal,
-    paymentMethod: 'COD',
-    paymentStatus: 'COD - Due on Delivery',
-    upiTransactionId: null,
-    hasPaymentScreenshot: false,
-    paymentSubmittedAt: null,
-    paymentVerifiedAt: null,
-    paymentVerificationNote: null,
-    paymentProofFilename: null,
-    paymentProofMime: null,
-    stockRestored: false,
-    orderStatus: 'COD Order Placed',
-    notes: addressCheck.data.notes,
-    timeline: [
-      {
-        status: 'COD Order Placed',
-        note: `Cash on Delivery order received. Please keep ₹${finalTotal.toLocaleString('en-IN')} ready upon delivery.`,
-        timestamp: nowIso,
-      },
-    ],
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
-
-  db.orders.unshift(order);
   saveStore(db);
 
   res.status(201).json({ order: sanitizeOrder(order) });
@@ -1308,10 +1216,9 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   const validOrders = db.orders.filter(
     (o) => o.orderStatus !== 'Cancelled' && o.orderStatus !== 'Payment Rejected'
   );
-  const isPaidOrder = (o: StoredOrder) =>
-    o.paymentStatus === 'Payment Confirmed' || o.paymentStatus === 'Paid';
+  const isPaidOrder = (o: StoredOrder) => o.paymentStatus === 'Payment Confirmed';
 
-  // Count confirmed UPI QR payments and collected/delivered COD payments in total revenue
+  // Count only confirmed UPI QR payments in total revenue
   const totalRevenue = validOrders
     .filter(isPaidOrder)
     .reduce((sum, o) => sum + o.total, 0);
@@ -1322,12 +1229,6 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
       o.orderStatus !== 'Cancelled'
   );
   const pendingVerificationRevenue = pendingVerificationOrders.reduce((sum, o) => sum + o.total, 0);
-  const codActiveOrders = db.orders.filter(
-    (o) => o.paymentMethod === 'COD' && o.orderStatus !== 'Cancelled'
-  );
-  const codRevenuePending = codActiveOrders
-    .filter((o) => o.paymentStatus === 'COD - Due on Delivery')
-    .reduce((sum, o) => sum + o.total, 0);
 
   const categoryBreakdown = VALID_CATEGORIES.map((cat) => {
     const prods = db.products.filter((p) => p.category === cat);
@@ -1364,7 +1265,6 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   const pendingOrders = db.orders.filter(
     (o) =>
       o.orderStatus === 'Payment Verification Pending' ||
-      o.orderStatus === 'COD Order Placed' ||
       o.orderStatus === 'Payment Confirmed' ||
       o.orderStatus === 'Packed' ||
       o.orderStatus === 'Shipped'
@@ -1374,8 +1274,6 @@ app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   const stats: AdminOverviewStats = {
     totalRevenue,
     pendingVerificationRevenue,
-    codOrders: codActiveOrders.length,
-    codRevenuePending,
     totalOrders: db.orders.length,
     pendingPayments: pendingVerificationOrders.length,
     pendingOrders,
@@ -1614,8 +1512,8 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
   const price = Math.round(Number(b.price));
   const stock = Math.max(0, Math.round(Number(b.stock ?? 0)));
 
-  if (name.length < 2 || !VALID_CATEGORIES.includes(category) || !Number.isFinite(price) || price < 350 || price > 1200) {
-    res.status(400).json({ error: 'Valid product name, category, and price strictly between ₹350 and ₹1,200 are required.' });
+  if (name.length < 2 || !VALID_CATEGORIES.includes(category) || !Number.isFinite(price) || price < 350 || price > 999) {
+    res.status(400).json({ error: 'Valid product name, category, and price strictly between ₹350 and ₹999 are required.' });
     return;
   }
 
@@ -1687,8 +1585,8 @@ app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
   if (typeof b.subcategory === 'string' && b.subcategory.trim()) product.subcategory = b.subcategory.trim().slice(0, 60);
   if (b.price !== undefined) {
     const p = Math.round(Number(b.price));
-    if (!Number.isFinite(p) || p < 350 || p > 1200) {
-      res.status(400).json({ error: 'Price must be strictly between ₹350 and ₹1,200 (INR).' });
+    if (!Number.isFinite(p) || p < 350 || p > 999) {
+      res.status(400).json({ error: 'Price must be strictly between ₹350 and ₹999 (INR).' });
       return;
     }
     product.price = p;
@@ -1829,9 +1727,6 @@ app.put('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
   }
 
   order.orderStatus = status;
-  if (order.paymentMethod === 'COD' && status === 'Delivered') {
-    order.paymentStatus = 'Paid';
-  }
   const nowIso = new Date().toISOString();
   order.updatedAt = nowIso;
   order.timeline.push({
@@ -1936,10 +1831,7 @@ app.get('/api/admin/customers', requireAdmin, (_req, res) => {
       lastOrderAt: o.createdAt,
     };
     existing.orderCount += 1;
-    if (
-      (o.paymentStatus === 'Payment Confirmed' || o.paymentStatus === 'Paid') &&
-      o.orderStatus !== 'Cancelled'
-    ) {
+    if (o.paymentStatus === 'Payment Confirmed' && o.orderStatus !== 'Cancelled') {
       existing.totalSpent += o.total;
     }
     if (!existing.city || existing.city === '—') existing.city = o.city;
@@ -2013,8 +1905,6 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
   if (typeof b.announcementText === 'string') db.settings.announcementText = b.announcementText.trim().slice(0, 220);
   if (b.freeShippingThreshold !== undefined) db.settings.freeShippingThreshold = Math.max(0, Math.round(Number(b.freeShippingThreshold)));
   if (b.flatShippingCharge !== undefined) db.settings.flatShippingCharge = Math.max(0, Math.round(Number(b.flatShippingCharge)));
-  if (b.codEnabled !== undefined) db.settings.codEnabled = Boolean(b.codEnabled);
-  if (b.codFee !== undefined) db.settings.codFee = Math.max(0, Math.round(Number(b.codFee)));
   if (typeof b.supportEmail === 'string') db.settings.supportEmail = b.supportEmail.trim().slice(0, 120);
   if (typeof b.supportPhone === 'string') db.settings.supportPhone = b.supportPhone.trim().slice(0, 32);
   if (typeof b.estimatedDispatchNote === 'string') db.settings.estimatedDispatchNote = b.estimatedDispatchNote.trim().slice(0, 160);
