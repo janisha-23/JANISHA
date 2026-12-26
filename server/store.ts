@@ -347,7 +347,9 @@ export function getStore(): StoreDatabase {
             ? fallback.settings.supportPhone
             : rawSettings.supportPhone,
         instagramHandle:
-          typeof rawSettings.instagramHandle === 'string'
+          typeof rawSettings.instagramHandle === 'string' &&
+          rawSettings.instagramHandle.trim() &&
+          rawSettings.instagramHandle !== '@janora.jewels'
             ? rawSettings.instagramHandle
             : fallback.settings.instagramHandle,
         estimatedDispatchNote:
@@ -375,6 +377,9 @@ export function getStore(): StoreDatabase {
             : new Date().toISOString()
           : null,
       };
+      if (rawSettings.instagramHandle !== settings.instagramHandle) {
+        mutated = true;
+      }
 
       const paymentHistory = Array.isArray(parsed.paymentHistory) ? parsed.paymentHistory : [];
 

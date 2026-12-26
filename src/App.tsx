@@ -32,7 +32,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
   flatShippingCharge: 79,
   supportEmail: 'janora.jeweller2026@gmail.com',
   supportPhone: '+91 98737 40730',
-  instagramHandle: '@janora.jewels',
+  instagramHandle: '@janorajewellery.official',
   estimatedDispatchNote: 'Orders dispatch within 24–48 business hours after confirmation',
   storeLocation: 'India',
   upiPayeeLabel: 'JANISHA KAUR ANAND · 9873740730@ptsbi',

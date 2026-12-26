@@ -151,6 +151,17 @@ export function ContactPage({ settings }: { settings: StoreSettings }) {
               <p className="text-[#34291F] font-medium mt-0.5">{settings.storeLocation}</p>
             </div>
             <div>
+              <p className="text-[11px] tracking-[0.12em] uppercase text-[#7A6B5D]">Instagram</p>
+              <a
+                href={`https://www.instagram.com/${settings.instagramHandle.replace(/^@/, '')}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#A6823F] font-medium mt-0.5 inline-block hover:text-[#34291F] transition-colors"
+              >
+                {settings.instagramHandle}
+              </a>
+            </div>
+            <div>
               <p className="text-[11px] tracking-[0.12em] uppercase text-[#7A6B5D]">Dispatch</p>
               <p className="text-[#5A4B3E] mt-0.5">{settings.estimatedDispatchNote}</p>
             </div>

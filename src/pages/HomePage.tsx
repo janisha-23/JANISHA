@@ -353,13 +353,23 @@ export function HomePage({
             <p className="text-[12px] tracking-[0.18em] uppercase text-[#A6823F] mb-1">
               Styled Moments
             </p>
-            <h2 className="font-display text-[30px] lg:text-[36px] font-medium text-[#34291F]">
+            <a
+              href={`https://www.instagram.com/${settings.instagramHandle.replace(/^@/, '')}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-display text-[30px] lg:text-[36px] font-medium text-[#34291F] hover:text-[#A6823F] transition-colors inline-block"
+            >
               {settings.instagramHandle}
-            </h2>
+            </a>
           </div>
-          <p className="text-[13px] text-[#7A6B5D]">
-            Real JANORA anti-tarnish pieces styled in natural light.
-          </p>
+          <a
+            href={`https://www.instagram.com/${settings.instagramHandle.replace(/^@/, '')}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] text-[#A6823F] border-b border-[#C6A15B] pb-0.5 hover:text-[#34291F] hover:border-[#34291F] transition-colors self-start sm:self-end"
+          >
+            Follow on Instagram
+          </a>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">

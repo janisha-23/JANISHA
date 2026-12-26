@@ -1907,6 +1907,7 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
   if (b.flatShippingCharge !== undefined) db.settings.flatShippingCharge = Math.max(0, Math.round(Number(b.flatShippingCharge)));
   if (typeof b.supportEmail === 'string') db.settings.supportEmail = b.supportEmail.trim().slice(0, 120);
   if (typeof b.supportPhone === 'string') db.settings.supportPhone = b.supportPhone.trim().slice(0, 32);
+  if (typeof b.instagramHandle === 'string') db.settings.instagramHandle = b.instagramHandle.trim().slice(0, 64);
   if (typeof b.estimatedDispatchNote === 'string') db.settings.estimatedDispatchNote = b.estimatedDispatchNote.trim().slice(0, 160);
   if (typeof b.upiPayeeLabel === 'string') db.settings.upiPayeeLabel = b.upiPayeeLabel.trim().slice(0, 100);
   if (typeof b.upiInstructions === 'string') db.settings.upiInstructions = b.upiInstructions.trim().slice(0, 500);

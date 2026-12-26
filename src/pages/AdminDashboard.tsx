@@ -1942,6 +1942,17 @@ export function AdminDashboard({
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-[12px] text-[#5A4B3E] mb-1">Instagram ID</label>
+                  <input
+                    type="text"
+                    value={settings.instagramHandle}
+                    onChange={(e) => setSettings({ ...settings, instagramHandle: e.target.value })}
+                    placeholder="@janorajewellery.official"
+                    className="w-full border border-[#D8CBB8] px-3 py-2 text-[13px]"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   className="px-6 py-3 bg-[#34291F] text-[#FFFDF8] text-[13px] font-medium hover:bg-[#C6A15B] transition-colors cursor-pointer"

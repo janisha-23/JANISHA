@@ -56,6 +56,14 @@ export function Footer({ settings, onNavigate }: FooterProps) {
             <div className="text-[12px] text-[#C9BDAC] pt-1 space-y-1">
               <p>{settings.supportEmail}</p>
               <p>{settings.supportPhone} · {settings.storeLocation}</p>
+              <a
+                href={`https://www.instagram.com/${settings.instagramHandle.replace(/^@/, '')}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-[#E6D1A3] hover:text-[#FFFDF8] transition-colors pt-0.5"
+              >
+                Instagram: {settings.instagramHandle}
+              </a>
             </div>
           </div>
 
